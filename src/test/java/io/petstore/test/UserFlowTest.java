@@ -2,6 +2,7 @@ package io.petstore.test;
 
 import io.petstore.model.User;
 import io.petstore.util.TestData;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -9,16 +10,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class UserFlowTest extends BaseApiTest {
 
+    private String username;
+    private String password;
+    private long userId;
+    private User userPayload;
+
+    @BeforeEach
+    void setUp() {
+        username = TestData.unique("user");
+        password = TestData.unique("pass");
+        userId = TestData.randomId();
+        userPayload = TestData.user(userId, username, password);
+
+        trackUser(username);
+    }
+
     @Test
     @Tag("user")
     void shouldCreateLoginUpdateLogoutAndDeleteUser() {
-        String username = TestData.unique("user");
-        String password = TestData.unique("pass");
-        long userId = TestData.randomId();
-
-        User user = TestData.user(userId, username, password);
-
-        userApi.create(user)
+        userApi.create(userPayload)
                 .then()
                 .statusCode(200);
 
@@ -30,7 +40,6 @@ public class UserFlowTest extends BaseApiTest {
         assertThat(created.username()).isEqualTo(username);
         assertThat(created.id()).isEqualTo(userId);
 
-        // login is GET with query params
         String loginMessage = userApi.login(username, password)
                 .then()
                 .statusCode(200)

@@ -3,6 +3,7 @@ package io.petstore.test;
 import io.petstore.model.Order;
 import io.petstore.model.Pet;
 import io.petstore.util.TestData;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -12,17 +13,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class StoreOrderTest extends BaseApiTest {
 
+    private long petId;
+    private Pet petPayload;
+
+    @BeforeEach
+    void setUp() {
+        petId = TestData.randomId();
+        petPayload = TestData.pet(petId, "OrderPet_" + petId, "available");
+
+        trackPet(petId);
+
+        petApi.create(petPayload)
+                .then()
+                .statusCode(200);
+    }
+
     @Test
     @Tag("store")
     void shouldPlaceGetAndDeleteOrder() {
-        long petId = TestData.randomId();
-        Pet pet = TestData.pet(petId, "OrderPet_" + petId, "available");
-        petApi.create(pet).then().statusCode(200);
-
         long orderId = TestData.randomId();
-        Order order = TestData.order(orderId, petId);
+        Order orderPayload = TestData.order(orderId, petId);
 
-        Order placed = storeApi.placeOrder(order)
+        trackOrder(orderId);
+
+        Order placed = storeApi.placeOrder(orderPayload)
                 .then()
                 .statusCode(200)
                 .extract().as(Order.class);
@@ -41,15 +55,11 @@ public class StoreOrderTest extends BaseApiTest {
                 .then()
                 .statusCode(200);
 
-        // inventory endpoint returns map: status -> count
         Map<String, Integer> inventory = storeApi.inventory()
                 .then()
                 .statusCode(200)
                 .extract().as(Map.class);
 
         assertThat(inventory).isNotEmpty();
-
-        // cleanup pet
-        petApi.delete(petId);
     }
 }
